@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grant 2026 — Startup Contact Tracker</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1d2638; --border:#2a3650;
+    --text:#e8edf7; --muted:#8fa0bf; --accent:#4f8cff; --green:#2ecc71;
+    --amber:#f5b942; --red:#ff6b6b; --purple:#a78bfa;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; padding:24px;}
+  h1{font-size:22px; margin-bottom:4px;}
+  .sub{color:var(--muted); font-size:13px; margin-bottom:18px;}
+
+  .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px;}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px;}
+  .card .num{font-size:22px; font-weight:700;}
+  .card .lbl{font-size:12px; color:var(--muted); margin-top:2px;}
+  .progressWrap{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:18px;}
+  .bar{height:10px; background:var(--panel2); border-radius:6px; overflow:hidden; margin-top:8px;}
+  .bar>div{height:100%; background:linear-gradient(90deg,var(--accent),var(--green)); width:0%; transition:width .4s;}
+
+  .toolbar{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; align-items:center;}
+  .toolbar input[type=text], .toolbar select{
+    background:var(--panel); border:1px solid var(--border); color:var(--text);
+    padding:9px 12px; border-radius:8px; font-size:13px;
+  }
+  .toolbar input[type=text]{min-width:240px;}
+  .toolbar label.chk{font-size:13px; color:var(--muted); display:flex; gap:6px; align-items:center; cursor:pointer;}
+  button{background:var(--accent); border:none; color:#fff; padding:9px 14px; border-radius:8px; font-size:13px; cursor:pointer; font-weight:600;}
+  button.ghost{background:var(--panel); border:1px solid var(--border); color:var(--text);}
+  button:hover{filter:brightness(1.15);}
+
+  .tableWrap{overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--panel); max-height:70vh;}
+  table{border-collapse:collapse; width:100%; min-width:1900px; font-size:12.5px;}
+  thead th{
+    position:sticky; top:0; background:var(--panel2); color:var(--muted);
+    text-align:left; padding:10px 8px; font-size:11px; text-transform:uppercase;
+    letter-spacing:.4px; border-bottom:2px solid var(--border); white-space:nowrap; z-index:2;
+  }
+  thead th.sortable{cursor:pointer;}
+  thead th.sortable:hover{color:var(--text);}
+  tbody td{padding:8px; border-bottom:1px solid var(--border); vertical-align:middle;}
+  tbody tr:hover{background:rgba(79,140,255,.06);}
+  tbody tr.done{opacity:.55;}
+  tbody tr.done td.name, tbody tr.done td.startup{text-decoration:line-through;}
+  input.cell, select.cell{
+    width:100%; background:transparent; border:1px solid transparent; color:var(--text);
+    padding:6px; border-radius:6px; font-size:12.5px; font-family:inherit;
+  }
+  input.cell:hover, select.cell:hover{border-color:var(--border);}
+  input.cell:focus, select.cell:focus{border-color:var(--accent); outline:none; background:var(--bg);}
+  select.cell{background:var(--panel);}
+  .w-check{width:44px; text-align:center;}
+  .w-linkedin{min-width:190px;} .w-web{min-width:150px;} .w-email{min-width:170px;}
+  .w-phone{min-width:130px;} .w-notes{min-width:200px;} .w-status{min-width:150px;}
+  .w-prio{min-width:100px;} .w-date{min-width:140px;}
+  input[type=checkbox].big{width:18px; height:18px; accent-color:var(--green); cursor:pointer;}
+
+  .badge{display:inline-block; padding:3px 9px; border-radius:20px; font-size:11px; font-weight:600; white-space:nowrap;}
+  .b-fillestare{background:rgba(167,139,250,.15); color:var(--purple); border:1px solid var(--purple);}
+  .b-validimit{background:rgba(245,185,66,.12); color:var(--amber); border:1px solid var(--amber);}
+  .b-zgjerimit{background:rgba(46,204,113,.12); color:var(--green); border:1px solid var(--green);}
+
+  .budget{font-weight:700; white-space:nowrap;}
+  .findBtn{
+    display:inline-block; margin-top:4px; font-size:11px; padding:3px 8px; border-radius:6px;
+    background:var(--panel2); border:1px solid var(--border); color:var(--accent);
+    text-decoration:none; white-space:nowrap;
+  }
+  .findBtn:hover{background:var(--accent); color:#fff;}
+  .idx{color:var(--muted); font-size:11px;}
+  .count{color:var(--muted); font-size:12px; margin:10px 2px;}
+  .hint{font-size:12px; color:var(--muted); margin-top:14px; line-height:1.7;}
+</style>
+</head>
+<body>
+
+<h1>🇦🇱 Grant 2026 — Startup Contact Tracker</h1>
+<div class="sub">Ministria Shtetëror për Sipërmarrjen dhe Klimën e Biznesit · 106 grant recipients · Click any contact cell to edit — progress auto-saves.</div>
+
+<div class="stats">
+  <div class="card"><div class="num" id="stTotal">0</div><div class="lbl">Total businesses</div></div>
+  <div class="card"><div class="num" style="color:var(--green)" id="stDone">0</div><div class="lbl">Contacted ✔</div></div>
+  <div class="card"><div class="num" style="color:var(--amber)" id="stLeft">0</div><div class="lbl">Remaining</div></div>
+  <div class="card"><div class="num" id="stBudget">0</div><div class="lbl">Total grant budget (ALL)</div></div>
+  <div class="card"><div class="num" style="color:var(--accent)" id="stShown">0</div><div class="lbl">Showing (filtered)</div></div>
+</div>
+
+<div class="progressWrap">
+  <div style="display:flex; justify-content:space-between; font-size:13px;">
+    <span>Outreach progress</span><span id="progPct">0%</span>
+  </div>
+  <div class="bar"><div id="progBar"></div></div>
+</div>
+
+<div class="toolbar">
+  <input type="text" id="search" placeholder="🔎 Search name, startup, NIPT, industry...">
+  <select id="fStage"><option value="">All phases</option></select>
+  <select id="fIndustry"><option value="">All industries</option></select>
+  <select id="fStatus">
+    <option value="">All statuses</option>
+    <option>Not Contacted</option><option>Emailed</option><option>LinkedIn Messaged</option>
+    <option>Called</option><option>Replied</option><option>Meeting Booked</option>
+    <option>Not Interested</option><option>Deal Done</option>
+  </select>
+  <label class="chk"><input type="checkbox" id="onlyUncontacted"> Only uncontacted</label>
+  <button class="ghost" onclick="exportCSV()">⬇ Export CSV</button>
+  <button class="ghost" onclick="backupJSON()">💾 Backup JSON</button>
+  <button class="ghost" onclick="document.getElementById('importFile').click()">📂 Restore</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+  <button class="ghost" style="border-color:var(--red); color:var(--red)" onclick="if(confirm('Clear ALL your notes/checkboxes?')){state={};save();render();}">Reset</button>
+</div>
+
+<div class="count" id="countLbl"></div>
+
+<div class="tableWrap">
+<table id="tbl">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th class="w-check">✔</th>
+      <th class="sortable" data-k="name">Owner ⇅</th>
+      <th class="sortable" data-k="startup">Startup ⇅</th>
+      <th>NIPT</th>
+      <th class="sortable" data-k="budget">Budget (ALL) ⇅</th>
+      <th class="sortable" data-k="stage">Phase ⇅</th>
+      <th class="sortable" data-k="industry">Industry ⇅</th>
+      <th class="w-linkedin">LinkedIn</th>
+      <th class="w-web">Website</th>
+      <th class="w-email">Email</th>
+      <th class="w-phone">Phone</th>
+      <th class="w-status">Contact Status</th>
+      <th class="w-prio">Priority</th>
+      <th class="w-date">Date Contacted</th>
+      <th class="w-notes">Notes</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+</div>
+
+<div class="hint">
+  💡 <b>Tips:</b> Click <b>🔍 Find LinkedIn</b> under each name to open a targeted Google search for that owner's LinkedIn profile, then paste the URL into the LinkedIn column (it turns into a clickable 🔗 link).
+  Click <b>Budget ⇅</b> to sort by grant size — biggest first (GrAnD 10.6M, Synaps SE 9.5M, Pure Cycle 9.2M, Miranda Bashi 9.1M, Sales Central 8.8M).
+  Use <b>Export CSV</b> to move the enriched list into Excel, and <b>Backup JSON</b> to save your progress as a file.
+</div>
+
+<script>
+const KEY = "grant2026_contacts_v1";
+
+// Safe storage wrapper (works even where localStorage is blocked)
+const mem = {};
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){ mem[KEY]=JSON.stringify(state); } }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||"{}"); }catch(e){ return mem[KEY]?JSON.parse(mem[KEY]):{}; } }
+
+const DATA = [
+["Alesia Malutaj","Apiterae","K45523038T",1500000,"Faza Fillestare","Agrikultura/Agriculture"],
+["Enxhi Jaupi","TechLab","J05628060M",1500000,"Faza Fillestare","Robotika/Robotics"],
+["Marsela Luarasi","UNI-FUNGI","I25513203T",1499987,"Faza Fillestare","Agrikultura/Agriculture"],
+["Arbër Kadia","Patoko SHPK","M22015008T",8280000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Lindita Vrushi","AMEL Extract","M52909202G",4000000,"Faza e Zgjerimit","Të tjera/Other"],
+["Rio Sherri","Axiom Breach shpk","M51918032M",3919529,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Ardit Veshaj","Spectra IQA","J60213043A",1400000,"Faza Fillestare","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Endri Burrja","MedWallet","M42214049M",6666667,"Faza e Zgjerimit","Kujdesi Shëndetësor/Healthcare"],
+["Gjyljana Bakalli","Gjyljana Bakalli","M41728012S",2941176,"Faza e Validimit","Marketing dhe Media/Marketing/Media-VR, TV streaming"],
+["Arbi Gaba","Automatic Evaluation","I40501033B",1500000,"Faza Fillestare","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Arbri Malile","IMMERSIVE MA","M32028005P",6400000,"Faza e Zgjerimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Ervis Piti","AGROFID PETRO-RITI","K30810003T",1500000,"Faza Fillestare","Agrikultura/Agriculture"],
+["Kristjana Ibrahimi","ArtiPak","J45723031E",1495100,"Faza Fillestare","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Meivis Struga","ESI Projects","M32315033K",4117647,"Faza e Validimit","Agrikultura/Agriculture"],
+["Pamela Gruda","Pamela Gruda","M12109030R",3411765,"Faza e Validimit","Edukimi/Education"],
+["Klevis Begaj","Green-tech","J10930096W",1400000,"Faza Fillestare","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Alban Doko","Aquoryx","I80313038O",1500000,"Faza Fillestare","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Sidorela Pupla","UPFRONT ALBANIA SHPK","M31509028R",7333333,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Rubin Nuredini","adionea","K70103033L",1500000,"Faza Fillestare","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Antigoni Kuro","Nekod AI","M51728032K",3588235,"Faza e Validimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Shukrie Uka","Kidsday","M51911036J",4118895,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Edmirjano Preçi","SQUARE SOFTWARE","M51418039H",7347000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Arbi Kullakshi","Ecentic","M41604007U",4117647,"Faza e Validimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Sokol Nasi","Pan's Microbrewery","M11828028E",7600000,"Faza e Zgjerimit","Të tjera/Other"],
+["Lumi Rraci","RIVERMIND","M41312044J",6645333,"Faza e Zgjerimit","Marketing dhe Media/Marketing/Media-VR, TV streaming"],
+["Klajd Papadhimitri","Creator House","M22414014B",4117647,"Faza e Validimit","Marketing dhe Media/Marketing/Media-VR, TV streaming"],
+["Alban Fejzaj","Onemor App","M61423038C",6133333,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Nikolin Kola","Artizani","M08416503N",6000000,"Faza e Zgjerimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Alda Kurti","ENERGJI SMART PER OBJEKTET CIVILE","M33803804C",4105882,"Faza e Validimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Drilona Boçi","Pure Cycle shpk","M41810020O",9181059,"Faza e Zgjerimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Aldi Lekaj","ECN Partners","M21517037J",4117647,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Endri Isufi","Yagni Technologies","M42208044L",4117647,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Sindi Guza","BlueConnect","M21504503N",6133333,"Faza e Zgjerimit","Tregtia Elektronike/E-commerce"],
+["Aurora Piranej","AURORA PIRANEJ","M06719006E",4500000,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Arben Oshafi","B2balkan","M41912008I",7018253,"Faza e Zgjerimit","Business-to-Business(B2B)"],
+["Kevin Sada","Targa AL","M21601025B",3764706,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Leonard Boduri","AUTOKORREKTORI I GJUHËS SHQIPE","M11410027J",6200000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Ilir Shinko","Sail ICT","M42118039A",3798529,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Loris Hoxha","Medbox","M51404011U",6489333,"Faza e Zgjerimit","Kujdesi Shëndetësor/Healthcare"],
+["Arvjen Lushaj","KubIQ","M61315054K",4470588,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Alba Malo","AM BAY","M22409041T",4117647,"Faza e Validimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Eni Shtini","T-Blocks","M31407022C",7413333,"Faza e Zgjerimit","Sektori Fintech/Fintech"],
+["Ersi Salaj","BALKAN ENERGY CLOUD","M42301037T",3647059,"Faza e Validimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Brendon Ahmeti","Synaps SE Shpk","M52216503A",9466667,"Faza e Zgjerimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Alesia Shehaj","LUTEMLIST","M61502010G",3411765,"Faza e Validimit","Tregtia Elektronike/E-commerce"],
+["Paola Pina","NEXT KLIK","M21601011I",8626667,"Faza e Zgjerimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Megi Trashani","Kidoor.com","M31725026S",5294118,"Faza e Validimit","Edukimi/Education"],
+["Mirbana Lame","TECHACADEMY Albania","M46629209A",3517294,"Faza e Validimit","Edukimi/Education"],
+["Denis Gidaja","City Alert","M31815003C",4866667,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Ganimete Rukaj","Autohost","M54223804T",7800000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Tajda Kumbulla","Keller","M42224007S",3294118,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Kreshnik Skënderi","Sales Central","M11506002H",8790000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Petrit Ziu","Kookooli","M41925011B",4470588,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Xhenina Rira","MAXS Direct TM","M41318014S",4117647,"Faza e Validimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Ador Hoxha","Dual Enterprise","M41426039A",7338667,"Faza e Zgjerimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Gentian Milla","Green Charge","M31710505U",4489916,"Faza e Validimit","Transporti, Lëvizshëmia/Transport/Mobility"],
+["Petrit Pepkolaj","EPA CONSULTING","M32212023I",3470588,"Faza e Validimit","Të tjera/Other"],
+["Bledi Balla","NoHa","M11518037N",4172574,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Fabio Leka","List Albania","M21731013Q",5200000,"Faza e Zgjerimit","Tregtia Elektronike/E-commerce"],
+["Mario Kazazi","SquareVertex.AI","M51819009D",8666667,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Majlinda Pasho","ServiceDay","M58926201D",4117647,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Avni Bicerri","Avni Bicerri","M12114003A",4733333,"Faza e Zgjerimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Marko Prendi","EternalEden, PrendiLaNatura","M56407002A",4117647,"Faza e Validimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Glen Ndreu","WattWise Analytics","M61502043F",4764706,"Faza e Validimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Erion Çuni","Komuniteti","M21716003D",7433333,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Senada Veizi","Digital Technology Institute Albania","M52018017N",4000000,"Faza e Validimit","Edukimi/Education"],
+["Ervis Alia","Fija e Stanit","M39312301N",3411765,"Faza e Validimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Serena Prifti","Chartsy","M12323022K",7749500,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Rakip Belishaku","RINORA","M33321001F",3411765,"Faza e Validimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Alen Saqe","The NOT Fit","M32028008Q",7200000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Ervin Gjondrekaj","Integrated Intelligent System for Agricultural Crop Protection","M66426006N",7333333,"Faza e Zgjerimit","Agrikultura/Agriculture"],
+["Besard Rama","CHAT PLATE","M52411007G",6600000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Mario Gjika","Solverix","M41401020D",4000000,"Faza e Validimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Albert Karaj","UrbanGreen Tech Albania","M32015005T",7566667,"Faza e Zgjerimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Emanuel Shamku","EduTrees","M61423103Q",4302821,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Esat Elezi","E-Squared","M66307005A",4000000,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Oligerta Hoxha","Oligerta Hoxha","M42402020K",3823529,"Faza e Validimit","Agrikultura/Agriculture"],
+["Emil Andoni","eDoktor","M42419022T",6466667,"Faza e Zgjerimit","Kujdesi Shëndetësor/Healthcare"],
+["Anri Bundo","ALGORHYTHM","M22018016C",7574272,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Bujar Bakiu","Data Max Albania","M14423202P",4529412,"Faza e Validimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Miranda Bashi","Miranda Bashi","M01909019E",9133333,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Martina Mesha","Martina Mesha","M22701201S",3900000,"Faza e Validimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Jona Shaba","VLEPA","M31823005M",5443333,"Faza e Zgjerimit","Tregtia Elektronike/E-commerce"],
+["Elena Hajdari","XY CYBER LLC","M51721021G",4670588,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Irini Xhexhi","Irini Xhexhi","M42413016O",7993333,"Faza e Zgjerimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Irna Seferi","EcoCharger P.F","M47413201M",7333333,"Faza e Zgjerimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Gjergj Kalaja","Mediadesk Albania","M61312045T",3676471,"Faza e Validimit","Inteligjenca Artificiale/Artificial Inteligence(AI)"],
+["Erion Mato","Radio Wave","M21418014T",6733333,"Faza e Zgjerimit","Marketing dhe Media/Marketing/Media-VR, TV streaming"],
+["Rudens Kagjini","CYBERSCOPE","M41605007C",4000000,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Fatjon Gjata","Outerlynx","M11623008F",3922267,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Dario Krasniqi","Il Guanciale","M41519012N",5333333,"Faza e Zgjerimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Eni Shyti","Lock It Tirana","M41518012I",3000000,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Albano Jaho","SS Trade and Investment","M36904201C",4117647,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Luljeta Shehollari","Drilon Bio Humus","M54609601R",2941176,"Faza e Validimit","Mjedisi dhe Energjia/Enviroment and Energy"],
+["Mario Zaka","AlbaPulse","M52411501L",3823529,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Sildi Mustafa","ROVIGO SOLUTIONS","M32219017A",4211765,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Joana Myzeqari","WIA - WHAT IN ALBANIA","M51309001M",8666667,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Elena Velaj","ELENA VELAJ","M32007005C",2941176,"Faza e Validimit","Mallra dhe Shërbime të Konsumatorit/Consumer Goods and Services"],
+["Eralba Hysi","cmms","M02005005M",4588235,"Faza e Validimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Elvi Sharra","TalentPass","M42112018Q",7933333,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Jeta Lica","Pi9","M61502014P",4117647,"Faza e Validimit","Kujdesi Shëndetësor/Healthcare"],
+["Arbian Safa","Metabolexa AI","M22130023C",6600000,"Faza e Zgjerimit","Teknologjia e Informacionit, Softueri/IT/Technology/Software"],
+["Belina Budini","Diturium Media Lab","M22414006K",3470588,"Faza e Validimit","Edukimi/Education"],
+["Gregor Andoni","GrAnD Creative Industries","M31530010F",10626667,"Faza e Zgjerimit","Transporti, Lëvizshëmia/Transport/Mobility"],
+["Xheni Maloku","Marigo Fashion Marketplace","M21808027M",6800000,"Faza e Zgjerimit","Tregtia Elektronike/E-commerce"],
+["Joana Murataj","Tana Zone","M51928025K",4600000,"Faza e Validimit","Transporti, Lëvizshëmia/Transport/Mobility"]
+];
+
+let state = load();
+let sortKey = null, sortDir = 1;
+
+const fmt = n => n.toLocaleString("en-US");
+const stageClass = s => s.includes("Fillestare") ? "b-fillestare" : s.includes("Validimit") ? "b-validimit" : "b-zgjerimit";
+const get = (nipt, f, d="") => (state[nipt] && state[nipt][f] !== undefined) ? state[nipt][f] : d;
+function set(nipt, f, v){ state[nipt] = state[nipt] || {}; state[nipt][f] = v; save(); updateStats(); }
+const esc = s => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+[...new Set(DATA.map(d=>d[4]))].forEach(s=>{ const o=document.createElement("option"); o.value=o.textContent=s; document.getElementById("fStage").appendChild(o); });
+[...new Set(DATA.map(d=>d[5]))].sort().forEach(s=>{ const o=document.createElement("option"); o.value=o.textContent=s; document.getElementById("fIndustry").appendChild(o); });
+
+function filtered(){
+  const q = document.getElementById("search").value.toLowerCase();
+  const fs = document.getElementById("fStage").value;
+  const fi = document.getElementById("fIndustry").value;
+  const fst = document.getElementById("fStatus").value;
+  const only = document.getElementById("onlyUncontacted").checked;
+  let rows = DATA.filter(d=>{
+    if(fs && d[4]!==fs) return false;
+    if(fi && d[5]!==fi) return false;
+    if(only && get(d[2],"contacted",false)) return false;
+    if(fst && get(d[2],"status","Not Contacted")!==fst) return false;
+    if(q && !(d[0]+" "+d[1]+" "+d[2]+" "+d[5]).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if(sortKey){
+    rows.sort((a,b)=>{
+      const map = {budget:[3,3],name:[0,0],startup:[1,1],stage:[4,4],industry:[5,5]};
+      const [ia] = map[sortKey];
+      const va=a[ia], vb=b[ia];
+      return (typeof va==="number" ? va-vb : String(va).localeCompare(String(vb))) * sortDir;
+    });
+  }
+  return rows;
+}
+
+function render(){
+  const tb = document.getElementById("tbody");
+  tb.innerHTML = "";
+  const rows = filtered();
+  document.getElementById("stShown").textContent = rows.length;
+  document.getElementById("countLbl").textContent = `Showing ${rows.length} of ${DATA.length} businesses`;
+
+  rows.forEach((d,i)=>{
+    const [name, startup, nipt, budget, stage, industry] = d;
+    const contacted = get(nipt,"contacted",false);
+    const li = get(nipt,"linkedin");
+    const searchQ = encodeURIComponent(`"${name}" "${startup}" Albania site:linkedin.com/in`);
+    const tr = document.createElement("tr");
+    if(contacted) tr.classList.add("done");
+    tr.innerHTML = `
+      <td class="idx">${i+1}</td>
+      <td style="text-align:center"><input type="checkbox" class="big" ${contacted?"checked":""}
+        title="Mark as contacted" data-nipt="${nipt}" data-f="contacted"></td>
+      <td class="name"><b>${esc(name)}</b></td>
+      <td class="startup">${esc(startup)}</td>
+      <td style="font-family:monospace; font-size:11px; color:var(--muted)">${nipt}</td>
+      <td class="budget">${fmt(budget)}</td>
+      <td><span class="badge ${stageClass(stage)}">${stage.replace("Faza ","")}</span></td>
+      <td style="color:var(--muted)">${esc(industry)}</td>
+      <td>
+        ${li ? `<a href="${esc(li)}" target="_blank" rel="noopener" style="color:var(--accent)">🔗 Profile</a><br>` : ""}
+        <input class="cell" placeholder="linkedin.com/in/…" value="${esc(li)}" data-nipt="${nipt}" data-f="linkedin">
+        <a class="findBtn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${searchQ}">🔍 Find LinkedIn</a>
+      </td>
+      <td><input class="cell" placeholder="website…" value="${esc(get(nipt,"website"))}" data-nipt="${nipt}" data-f="website"></td>
+      <td><input class="cell" placeholder="email…" value="${esc(get(nipt,"email"))}" data-nipt="${nipt}" data-f="email"></td>
+      <td><input class="cell" placeholder="phone…" value="${esc(get(nipt,"phone"))}" data-nipt="${nipt}" data-f="phone"></td>
+      <td><select class="cell" data-nipt="${nipt}" data-f="status">
+        ${["Not Contacted","Emailed","LinkedIn Messaged","Called","Replied","Meeting Booked","Not Interested","Deal Done"]
+          .map(s=>`<option ${get(nipt,"status","Not Contacted")===s?"selected":""}>${s}</option>`).join("")}
+      </select></td>
+      <td><select class="cell" data-nipt="${nipt}" data-f="priority">
+        ${["","Low","Medium","High"].map(p=>`<option value="${p}" ${get(nipt,"priority")===p?"selected":""}>${p||"—"}</option>`).join("")}
+      </select></td>
+      <td><input type="date" class="cell" value="${esc(get(nipt,"date"))}" data-nipt="${nipt}" data-f="date"></td>
+      <td><input class="cell" placeholder="notes…" value="${esc(get(nipt,"notes"))}" data-nipt="${nipt}" data-f="notes"></td>`;
+    tb.appendChild(tr);
+  });
+
+  // event delegation
+  tb.querySelectorAll("input.big").forEach(el=>{
+    el.addEventListener("change", e=>{ set(e.target.dataset.nipt,"contacted",e.target.checked); render(); });
+  });
+  tb.querySelectorAll("input.cell[type=text], input.cell:not([type]), input.cell[type=date]").forEach(el=>{
+    el.addEventListener("change", e=>{ set(e.target.dataset.nipt, e.target.dataset.f, e.target.value); if(e.target.dataset.f==="linkedin") render(); });
+  });
+  tb.querySelectorAll("select.cell").forEach(el=>{
+    el.addEventListener("change", e=>set(e.target.dataset.nipt, e.target.dataset.f, e.target.value));
+  });
+}
+
+function updateStats(){
+  const done = DATA.filter(d=>get(d[2],"contacted",false)).length;
+  const totalBudget = DATA.reduce((s,d)=>s+d[3],0);
+  document.getElementById("stTotal").textContent = DATA.length;
+  document.getElementById("stDone").textContent = done;
+  document.getElementById("stLeft").textContent = DATA.length - done;
+  document.getElementById("stBudget").textContent = fmt(totalBudget);
+  const pct = Math.round(done/DATA.length*100);
+  document.getElementById("progPct").textContent = pct+"%";
+  document.getElementById("progBar").style.width = pct+"%";
+}
+
+document.querySelectorAll("th.sortable").forEach(th=>{
+  th.addEventListener("click", ()=>{
+    const k = th.dataset.k;
+    if(sortKey===k) sortDir*=-1; else { sortKey=k; sortDir=1; }
+    render();
+  });
+});
+
+["search","fStage","fIndustry","fStatus"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+document.getElementById("onlyUncontacted").addEventListener("change",render);
+
+function exportCSV(){
+  const head = ["Name","Startup","NIPT","Budget_ALL","Phase","Industry","Contacted","LinkedIn","Website","Email","Phone","Status","Priority","DateContacted","Notes"];
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const lines = [head.join(",")];
+  DATA.forEach(d=>{
+    const n=d[2];
+    lines.push([d[0],d[1],n,d[3],d[4],d[5],get(n,"contacted",false)?"YES":"",get(n,"linkedin"),get(n,"website"),get(n,"email"),get(n,"phone"),get(n,"status","Not Contacted"),get(n,"priority"),get(n,"date"),get(n,"notes")].map(q).join(","));
+  });
+  const blob = new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv"});
+  const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="grant2026_contacts.csv"; a.click();
+}
+function backupJSON(){
+  const blob = new Blob([JSON.stringify(state,null,2)],{type:"application/json"});
+  const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="grant2026_backup.json"; a.click();
+}
+function importJSON(inp){
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = e => { state = JSON.parse(e.target.result); save(); render(); updateStats(); };
+  r.readAsText(f);
+}
+
+render();
+updateStats();
+</script>
+</body>
+</html>
